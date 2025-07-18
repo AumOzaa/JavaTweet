@@ -10,7 +10,7 @@ import com.google.zxing.qrcode.QRCodeWriter;
 
 public class Payment {
 
-    public void generateQRCode(String data, String filePath, int width, int height) throws WriterException, IOException {
+    public static void generateQRCode(String data, String filePath, int width, int height) throws WriterException, IOException {
         QRCodeWriter qrCodeWriter = new QRCodeWriter();
         BitMatrix bitMatrix = qrCodeWriter.encode(data, BarcodeFormat.QR_CODE, width, height);
 
