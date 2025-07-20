@@ -1,6 +1,7 @@
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.sql.*;
 
 import javax.imageio.ImageIO;
 import com.google.zxing.BarcodeFormat;
@@ -26,20 +27,80 @@ public class Payment {
     }
 
     public void simulatePayment(String userId) {
-        // This is where you'd verify payment (for now, mock)
-        System.out.println("Payment Successful for user: " + userId);
-        
-        // TODO: Update user status in DB to premium
+        System.out.println("Waiting for QR to be scanned...");
+        try {
+            Thread.sleep(15000); // wait 15 seconds
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        System.out.println("QR scanned! Payment Successful for user: " + userId);
+
+        // Log attempt
+        PaymentDatabaseLogger.logAttempt(userId, "SUCCESS");
+
+        // Update user status
+        updateUserToPremium(userId);
+    }
+
+    private void updateUserToPremium(String userId) {
+        String url = "jdbc:mysql://localhost:3306/payment";
+        String dbUser = "root";
+        String dbPassword = "";
+
+        try {
+            Connection conn = DriverManager.getConnection(url, dbUser, dbPassword);
+            String query = "UPDATE users SET status = 'premium' WHERE username = ?";
+            PreparedStatement stmt = conn.prepareStatement(query);
+            stmt.setString(1, userId);
+
+            int rows = stmt.executeUpdate();
+            if (rows > 0) {
+                System.out.println("User upgraded to Premium in database.");
+            } else {
+                System.out.println("User not found in database.");
+            }
+
+            stmt.close();
+            conn.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     public static void main(String[] args) {
         Payment payment = new Payment();
         try {
-            String paymentLink = "upi://pay?pa=twiconnect@upi&pn=Twiconnect Premium&am=99.00";
+            String paymentLink = "upi://pay?pa=TwitterClone@upi&pn=TwitterClone Premium&am=99.00";
             payment.generateQRCode(paymentLink, "payment_qr.png", 300, 300);
+
             payment.simulatePayment("user123");
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    public static class PaymentDatabaseLogger {
+        public static void logAttempt(String username, String status) {
+            String url = "jdbc:mysql://localhost:3306/payment";
+            String dbUser = "root";
+            String dbPassword = ""; 
+
+            try {
+                Connection conn = DriverManager.getConnection(url, dbUser, dbPassword);
+                String query = "INSERT INTO payment_attempts (username, status) VALUES (?, ?)";
+                PreparedStatement stmt = conn.prepareStatement(query);
+                stmt.setString(1, username);
+                stmt.setString(2, status);
+
+                stmt.executeUpdate();
+                System.out.println("Logged payment attempt to database.");
+
+                stmt.close();
+                conn.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
     }
 }
