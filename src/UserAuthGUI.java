@@ -18,8 +18,7 @@ public class UserAuthGUI {
     private void connectDB() {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
-            connection = DriverManager.getConnection(
-                "jdbc:mysql://localhost:3306/User", "root", "");
+            connection = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "");
         } catch (Exception e) {
             JOptionPane.showMessageDialog(null, "Database connection failed: " + e.getMessage());
         }
@@ -127,9 +126,13 @@ public class UserAuthGUI {
                 ResultSet rs = stmt.executeQuery();
 
                 if (rs.next()) {
+                    String username = rs.getString("username");
                     JOptionPane.showMessageDialog(loginFrame, "Login successful! Welcome " + rs.getString("name"));
                     loginFrame.dispose();
-                    // TODO: Move to next class window
+
+                    // 🧠 🔗 GOAT LINK: Open Profile Setup Window
+                    new User(username);
+
                 } else {
                     JOptionPane.showMessageDialog(loginFrame, "Invalid credentials!");
                 }
