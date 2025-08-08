@@ -1,0 +1,17 @@
+SELECT
+    t.tweet_id,
+    t.user_id,
+    t.content,
+    t.created_at
+FROM tweets AS t
+JOIN follows AS f
+    ON t.user_id = f.following_id
+WHERE f.follower_id = :currentUser
+  AND t.created_at >= NOW() - INTERVAL 48 HOUR
+  AND t.tweet_id NOT IN (
+      SELECT st.tweet_id
+      FROM seen_tweets AS st
+      WHERE st.user_id = :currentUser
+  )
+ORDER BY t.created_at DESC
+LIMIT 3;
