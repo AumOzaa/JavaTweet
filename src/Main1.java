@@ -1,9 +1,15 @@
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.sql.*;
 import java.util.*;
 
-public class Main1 {
 
-    public static void main(String[] args) throws SQLException {
+public class Main {
+
+    public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
 
         String url = "jdbc:mysql://localhost:3306/twitterfunctions";
@@ -21,22 +27,45 @@ public class Main1 {
             System.out.println("5. Delete Comment");
             System.out.println("6. View Comments on a Tweet");
             System.out.println("7. add user");
-            System.out.println("8. Exit");
+            System.out.println("8. Add bookmark...");
+            System.out.println("9. Delete bookmark");
+            System.out.println("10. Exit");
+
             System.out.print("Enter choice: ");
             choice = sc.nextInt();
 
             switch (choice) {
                 case 1:
-//                    System.out.println("Enter  tweet_id");
-//                    int tweetid2= sc.nextInt();
-//                    System.out.println("Enter user_id");
-//                    int userid=sc.nextInt();
-//                    System.out.println("Enter content");
-//                    String sql = "INSERT INTO tweets (user_id,tweet_id, content,created_at,picture) VALUES (?, ?,?,?,?)";
-//                    PreparedStatement ps = conn.prepareStatement(sql);
-//                    ps.setInt(1,userid );
-//                    ps.setString(2,tweetid3);
-//                    ps.executeUpdate();
+//                    System.out.println("want to add picture?");
+//                    System.out.println("yes/no/y/n");
+//                    String choice2=sc.next();
+//                    if (choice2.equalsIgnoreCase("yes")||choice2.equalsIgnoreCase("y")) {
+//                        {
+//                            System.out.println("will upload pic also");
+//                            System.out.println("Enter  tweet_id");
+//                            int tweetid3= sc.nextInt();
+//                            System.out.println("Enter user_id");
+//                            int userid=sc.nextInt();
+//                            System.out.println("Enter content");
+//                            String content =sc.nextLine();
+//                            System.out.println("Enter image u want toinsert");
+//                            String sql = "INSERT INTO tweets (user_id,tweet_id, content,created_at,picture) VALUES (?, ?,?,CURRENT_TIMESTAMP,?)";
+//                            PreparedStatement ps = conn.prepareStatement(sql);
+//                            ps.setInt(1,userid );
+//                            ps.setInt(2,tweetid3);
+//                            ps.setString(3,content);
+//                            File f=new File()
+//                            ps.executeUpdate();
+//
+//                        }
+
+//                    } else if (choice2.equalsIgnoreCase("no")) {
+//                        System.out.println("You said NO");
+//                    } else {
+//                        System.out.println("Invalid input");
+//                    }
+
+
 
                     break;
 
@@ -123,8 +152,59 @@ public class Main1 {
                     System.out.println("Comments on Tweet ID " + tweetId2 + ":");
                     commentList.printComments();
                     break;
+                case 8://bookmark
+                    System.out.print("Enter Tweet ID to bookmark: ");
+                    int bTweetId = sc.nextInt();
+                    String tweetContent = "";
+                    String fname="";
+                    // Check if tweet exists and fetch content
+                    String checkTweetSql = "SELECT content,picture FROM tweets WHERE tweet_id = ?";
+                    PreparedStatement checkPs = conn.prepareStatement(checkTweetSql);
+                    checkPs.setInt(1, bTweetId);
+                    ResultSet tweetRs = checkPs.executeQuery();
 
-                case 7:
+                    while(tweetRs.next()) {
+                        tweetContent = tweetRs.getString("content");
+                        InputStream is=tweetRs.getBinaryStream(2);
+                        System.out.println("Enter name of file where you wanna insert image");
+                        fname=sc.next();
+                        FileOutputStream fos=new FileOutputStream(fname);
+                        int i;
+                        while((i=is.read())!=-1)
+                        {
+                            fos.write(i);
+                        }
+                        fos.close();
+                    }
+                    // Insert into bookmarks table
+                    String insertBookmarkSql = "INSERT INTO bookmarks (tweet_id, picture, content) VALUES (?, ?, ?)";
+                    PreparedStatement bPs = conn.prepareStatement(insertBookmarkSql);
+                    bPs.setInt(1, bTweetId);
+                    File f=new File(fname);
+                    byte[] pictureBytes = Files.readAllBytes(f.toPath());
+                    bPs.setBytes(2, pictureBytes);
+                    bPs.setString(3,tweetContent);
+                    bPs.executeUpdate();
+
+                case 9:
+                    System.out.println("Enter bookmark_id to delete from bookmarks");
+                    int bookmark_id= sc.nextInt();
+                    sc.nextLine();
+                    String deleteBookmarkSql = "DELETE FROM bookmarks WHERE bookmark_id = ?";
+                    PreparedStatement dbPs = conn.prepareStatement(deleteBookmarkSql);
+                    dbPs.setInt(1, bookmark_id);
+                    int r=dbPs.executeUpdate();
+                    if(r>0)
+                    {
+                        System.out.println("Deleted successfully");
+                    }
+                    else
+                    {
+                        System.out.println("not found");
+                    }
+                    break;
+
+                case 10:
                     System.out.println("Exiting...");
                     conn.close();
                     sc.close();
