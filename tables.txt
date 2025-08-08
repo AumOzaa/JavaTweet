@@ -35,3 +35,12 @@ CREATE TABLE liked_tweets (
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (tweet_id) REFERENCES tweets(tweet_id)
 );
+
+
+CREATE TABLE bookmarks (
+    bookmark_id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    tweet_id INT(11) DEFAULT NULL,
+    picture BLOB DEFAULT NULL,
+    content TEXT DEFAULT NULL,
+    FOREIGN KEY (tweet_id) REFERENCES tweets(tweet_id) 
+);
