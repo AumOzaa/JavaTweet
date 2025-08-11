@@ -1,17 +1,18 @@
-CREATE TABLE users (
+CREATE TABLE user (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) NOT NULL UNIQUE,
-    email VARCHAR(100) NOT NULL UNIQUE,
-    password VARCHAR(100) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    username VARCHAR(50),
+    description TEXT,
+    birthdate DATE,
+    profile_pic LONGBLOB,
+    FOREIGN KEY (username) REFERENCES userAuth(username) ON DELETE CASCADE
 );
 
-CREATE TABLE tweets (
+CREATE TABLE tweets(
     tweet_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     content TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    FOREIGN KEY (user_id) REFERENCES user(id)
 );
 
 
@@ -20,6 +21,31 @@ CREATE TABLE liked_tweets (
     tweet_id INT NOT NULL,
     liked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, tweet_id),
-    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (user_id) REFERENCES user(id),
     FOREIGN KEY (tweet_id) REFERENCES tweets(tweet_id)
 );
+
+CREATE TABLE seen_tweets (
+    user_id BIGINT,
+    tweet_id BIGINT,
+    seen_at TIMESTAMP,
+    PRIMARY KEY (user_id, tweet_id)
+);
+CREATE TABLE userAuth (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(100) UNIQUE,
+    username VARCHAR(50) UNIQUE,
+    password VARCHAR(256)
+);
+
+CREATE TABLE followers (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    follower_id INT NOT NULL,
+    following_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (follower_id) REFERENCES userAuth(id),
+    FOREIGN KEY (following_id) REFERENCES userAuth(id),
+    UNIQUE KEY unique_follow (follower_id, following_id)
+);
+
