@@ -22,7 +22,7 @@ CREATE TABLE conversations (
 );
 
 
-SO here Conversations table will id for the conversations between one user to other many user which is linked by the Conversation_participants table 
+SO here Conversations table will have id for the conversations between one user to other many user which is linked by the Conversation_participants table 
 AND message table is for the storing the content!!
 
 
