@@ -11,7 +11,15 @@ public class ProfileDetails {
         this.profilePic = profilePic;
     }
 
-    public String getDescription() { return description; }
-    public Date getBirthdate() { return birthdate; }
-    public byte[] getProfilePic() { return profilePic; }
+    public String getDescription() { 
+        return description; 
+    }
+    
+    public Date getBirthdate() { 
+        return birthdate; 
+    }
+    
+    public byte[] getProfilePic() { 
+        return profilePic; 
+    }
 }

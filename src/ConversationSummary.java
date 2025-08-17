@@ -1,16 +1,20 @@
 public class ConversationSummary {
     private int conversationId;
-    private String participantNames; // e.g., "@jatin" or "@anish, @khushi"
+    private String participantNames;
 
     public ConversationSummary(int conversationId, String participantNames) {
         this.conversationId = conversationId;
         this.participantNames = participantNames;
     }
 
-    public int getConversationId() { return conversationId; }
-    public String getParticipantNames() { return participantNames; }
+    public int getConversationId() {
+        return conversationId;
+    }
 
-    // This is what the JList will display for each item
+    public String getParticipantNames() {
+        return participantNames;
+    }
+
     @Override
     public String toString() {
         return participantNames;

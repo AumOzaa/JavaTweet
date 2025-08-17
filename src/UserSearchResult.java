@@ -1,4 +1,3 @@
-// This is a simple data class to hold the results of a user search.
 public class UserSearchResult {
     private int id;
     private String username;
@@ -10,11 +9,18 @@ public class UserSearchResult {
         this.name = name;
     }
 
-    public int getId() { return id; }
-    public String getUsername() { return username; }
-    public String getName() { return name; }
+    public int getId() {
+        return id;
+    }
 
-    // This is important! JList will use this method to display the name in the list.
+    public String getUsername() {
+        return username;
+    }
+
+    public String getName() {
+        return name;
+    }
+
     @Override
     public String toString() {
         return this.name + " (@" + this.username + ")";

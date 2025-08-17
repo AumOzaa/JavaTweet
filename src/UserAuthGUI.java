@@ -1,10 +1,8 @@
-import javax.swing.*;
 import java.awt.*;
-import java.awt.event.*;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.*;
-import java.nio.charset.StandardCharsets;
-import com.formdev.flatlaf.themes.FlatMacDarkLaf; // New import
+import javax.swing.*;
 
 public class UserAuthGUI {
 
@@ -34,7 +32,6 @@ public class UserAuthGUI {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(10, 10, 10, 10);
 
-        // Title Label
         JLabel titleLabel = new JLabel("Twitter Clone");
         titleLabel.setFont(new Font("Arial", Font.BOLD, 48));
         gbc.gridx = 0;
@@ -43,7 +40,6 @@ public class UserAuthGUI {
         gbc.anchor = GridBagConstraints.CENTER;
         frame.add(titleLabel, gbc);
 
-        // Buttons
         JButton loginBtn = new JButton("Login");
         loginBtn.setPreferredSize(new Dimension(120, 50));
         
@@ -65,7 +61,6 @@ public class UserAuthGUI {
         frame.setVisible(true);
     }
 
-    // --- REWRITTEN FOR BETTER LAYOUT ---
     private void showSignupWindow() {
         JFrame signupFrame = new JFrame("Sign Up - Twitter Clone");
         signupFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -76,7 +71,6 @@ public class UserAuthGUI {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(10, 10, 10, 10);
 
-        // Title Label
         JLabel titleLabel = new JLabel("Create Your Account");
         titleLabel.setFont(new Font("Arial", Font.BOLD, 48));
         gbc.gridx = 0;
@@ -85,37 +79,31 @@ public class UserAuthGUI {
         gbc.anchor = GridBagConstraints.CENTER;
         panel.add(titleLabel, gbc);
 
-        // Form Fields
         JTextField nameField = new JTextField(20);
         JTextField emailField = new JTextField(20);
         JTextField usernameField = new JTextField(20);
         JPasswordField passwordField = new JPasswordField(20);
 
-        // Name
         gbc.gridy = 1; gbc.gridwidth = 1; gbc.anchor = GridBagConstraints.EAST;
         panel.add(new JLabel("Name:"), gbc);
         gbc.gridx = 1; gbc.anchor = GridBagConstraints.WEST;
         panel.add(nameField, gbc);
 
-        // Email
         gbc.gridx = 0; gbc.gridy = 2; gbc.anchor = GridBagConstraints.EAST;
         panel.add(new JLabel("Email:"), gbc);
         gbc.gridx = 1; gbc.anchor = GridBagConstraints.WEST;
         panel.add(emailField, gbc);
         
-        // Username
         gbc.gridx = 0; gbc.gridy = 3; gbc.anchor = GridBagConstraints.EAST;
         panel.add(new JLabel("Username:"), gbc);
         gbc.gridx = 1; gbc.anchor = GridBagConstraints.WEST;
         panel.add(usernameField, gbc);
 
-        // Password
         gbc.gridx = 0; gbc.gridy = 4; gbc.anchor = GridBagConstraints.EAST;
         panel.add(new JLabel("Password:"), gbc);
         gbc.gridx = 1; gbc.anchor = GridBagConstraints.WEST;
         panel.add(passwordField, gbc);
         
-        // Submit Button
         gbc.gridx = 0; gbc.gridy = 5; gbc.gridwidth = 2; gbc.anchor = GridBagConstraints.CENTER;
         JButton submitBtn = new JButton("Sign Up");
         submitBtn.setPreferredSize(new Dimension(120, 40));
@@ -134,7 +122,6 @@ public class UserAuthGUI {
 
             String hashedPassword = hashPassword(password);
             try {
-                // --- MODIFIED TO GET THE NEW USER'S ID ---
                 String sql = "INSERT INTO userAuth (name, email, username, password) VALUES (?, ?, ?, ?)";
                 PreparedStatement stmt = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
                 
@@ -144,15 +131,12 @@ public class UserAuthGUI {
                 stmt.setString(4, hashedPassword);
                 int affectedRows = stmt.executeUpdate();
 
-                // --- NEW: SMOOTHER SIGNUP FLOW ---
                 if (affectedRows > 0) {
-                    // Get the ID of the new user we just created
                     try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {
                         if (generatedKeys.next()) {
                             int newUserId = generatedKeys.getInt(1);
                             JOptionPane.showMessageDialog(signupFrame, "Signup successful! Please set up your profile.");
                             signupFrame.dispose();
-                            // Go directly to profile setup
                             new User(username, newUserId);
                         }
                     }
@@ -178,27 +162,23 @@ public class UserAuthGUI {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(10, 10, 10, 10);
 
-        // Title Label
         JLabel titleLabel = new JLabel("Login to Your Account");
         titleLabel.setFont(new Font("Arial", Font.BOLD, 48));
         gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2; gbc.anchor = GridBagConstraints.CENTER;
         panel.add(titleLabel, gbc);
 
-        // Email
         gbc.gridy = 1; gbc.gridwidth = 1; gbc.anchor = GridBagConstraints.EAST;
         panel.add(new JLabel("Email:"), gbc);
         gbc.gridx = 1; gbc.anchor = GridBagConstraints.WEST;
         JTextField emailField = new JTextField(20);
         panel.add(emailField, gbc);
 
-        // Password
         gbc.gridx = 0; gbc.gridy = 2; gbc.anchor = GridBagConstraints.EAST;
         panel.add(new JLabel("Password:"), gbc);
         gbc.gridx = 1; gbc.anchor = GridBagConstraints.WEST;
         JPasswordField passwordField = new JPasswordField(20);
         panel.add(passwordField, gbc);
 
-        // Login Button
         gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2; gbc.anchor = GridBagConstraints.CENTER;
         JButton loginBtn = new JButton("Login");
         loginBtn.setPreferredSize(new Dimension(100, 40));
@@ -227,10 +207,8 @@ public class UserAuthGUI {
                     JOptionPane.showMessageDialog(loginFrame, "Login successful! Welcome " + rs.getString("name"));
                     loginFrame.dispose();
                     if (hasUserProfile(username)) {
-                        // If profile exists, go directly to the feed
                         new Posts(loggedInUserId);
                     } else {
-                        // If no profile, go to the setup page
                         new User(username, loggedInUserId);
                     }
                 } else {
@@ -259,7 +237,6 @@ public class UserAuthGUI {
         }
     }
 
-    // --- NEW HELPER METHOD TO CHECK FOR A PROFILE ---
     private boolean hasUserProfile(String username) {
         try {
             String sql = "SELECT COUNT(*) FROM user WHERE username = ?";
@@ -273,17 +250,5 @@ public class UserAuthGUI {
             e.printStackTrace();
         }
         return false;
-    }
-
-    public static void main(String[] args) {
-        try {
-            UIManager.setLookAndFeel(new FlatMacDarkLaf());
-        } catch (UnsupportedLookAndFeelException e) {
-            System.err.println("Failed to set LaF: " + e.getMessage());
-        }
-
-        SwingUtilities.invokeLater(() -> {
-            new UserAuthGUI();
-        }); 
     }
 }

@@ -1,6 +1,6 @@
-import javax.swing.*;
 import java.awt.*;
 import java.util.List;
+import javax.swing.*;
 
 public class Messages {
 
@@ -23,31 +23,25 @@ public class Messages {
         splitPane = new JSplitPane();
         frame.add(splitPane);
 
-        // --- Left Panel: Conversation List ---
         listModel = new DefaultListModel<>();
         conversationList = new JList<>(listModel);
-        conversationList.setFont(new Font("Arial", Font.BOLD, 24));
+        conversationList.setFont(new Font("Arial", Font.BOLD, 16));
         JScrollPane conversationScrollPane = new JScrollPane(conversationList);
-        conversationScrollPane.setMinimumSize(new Dimension(300, 150));
+        conversationScrollPane.setMinimumSize(new Dimension(250, 100));
         splitPane.setLeftComponent(conversationScrollPane);
 
-        // --- Right Panel: Chat Area (initially a placeholder) ---
         showPlaceholderPanel();
 
-        // --- Add Listener to open chats when a conversation is clicked ---
         conversationList.addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) { // Prevents firing twice
+            if (!e.getValueIsAdjusting()) {
                 ConversationSummary selected = conversationList.getSelectedValue();
                 if (selected != null) {
-                    // Open the chat for the selected conversation
                     openChatPanel(selected.getConversationId());
                 }
             }
         });
 
-        // Load the list of conversations from the database
         loadConversations();
-
         frame.setVisible(true);
     }
 
@@ -64,7 +58,7 @@ public class Messages {
     }
 
     private void openChatPanel(int conversationId) {
-        if (conversationId == -1) return; // Don't open a chat for the placeholder message
+        if (conversationId == -1) return;
         ChatPanel chatPanel = new ChatPanel(conversationId, loggedInUserId);
         splitPane.setRightComponent(chatPanel);
     }

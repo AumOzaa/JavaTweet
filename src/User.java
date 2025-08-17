@@ -1,17 +1,15 @@
-import javax.swing.*;
 import java.awt.*;
 import java.io.*;
 import java.sql.*;
+import java.text.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
 import java.util.Date;
 import java.util.Properties;
-import javax.swing.filechooser.FileNameExtensionFilter;
-import org.jdatepicker.impl.JDatePanelImpl;
-import org.jdatepicker.impl.JDatePickerImpl;
-import org.jdatepicker.impl.UtilDateModel;
+import javax.swing.*;
 import javax.swing.JFormattedTextField.AbstractFormatter;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import org.jdatepicker.impl.*;
 
 public class User {
 
@@ -23,22 +21,18 @@ public class User {
     private int loggedInUserId;
     private UserService userService;
 
-
-
-    public User(String username,int loggedInUserId) {
+    public User(String username, int loggedInUserId) {
         this.loggedInUserId = loggedInUserId;
-        this.userService = new UserService(); // Initialize the new service
+        this.userService = new UserService();
 
         frame = new JFrame("Profile Setup - Twitter Clone");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
-
         frame.setLayout(new GridBagLayout());
         
         JPanel formPanel = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(10, 10, 10, 10);
-
         frame.add(formPanel, new GridBagConstraints());
         
         JLabel titleLabel = new JLabel("Set Up Your Profile");
@@ -95,7 +89,6 @@ public class User {
 
         populateFormWithExistingData();
 
-
         uploadButton.addActionListener(e -> chooseProfilePicture());
         saveButton.addActionListener(e -> saveProfileToDatabase(username));
 
@@ -113,7 +106,6 @@ public class User {
         }
     }
 
-    // --- ONLY THIS METHOD IS UPDATED ---
     private void saveProfileToDatabase(String username) {
         String description = descriptionArea.getText();
         Date selectedDate = (Date) datePicker.getModel().getValue();
@@ -122,6 +114,7 @@ public class User {
             JOptionPane.showMessageDialog(frame, "Bio and birthdate are required.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
+        
         String query;
         FileInputStream fis = null; 
         try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "")) {
@@ -130,35 +123,50 @@ public class User {
             checkStmt.setString(1, username);
             ResultSet rs = checkStmt.executeQuery();
 
-            if (rs.next()) {
-                query = "UPDATE user SET description = ?, birthdate = ?, profilePic = ? WHERE username = ?";
+            boolean userExists = rs.next();
+            rs.close();
+            checkStmt.close();
+
+            if (userExists) {
+                if (selectedProfilePicFile != null) {
+                    query = "UPDATE user SET description = ?, birthdate = ?, profilePic = ? WHERE username = ?";
+                } else {
+                    query = "UPDATE user SET description = ?, birthdate = ? WHERE username = ?";
+                }
             } else {
                 query = "INSERT INTO user (description, birthdate, profilePic, username) VALUES (?, ?, ?, ?)";
             }
-            rs.close();
-            checkStmt.close();
             
             PreparedStatement finalStmt = conn.prepareStatement(query);
-            finalStmt.setString(1, description);
-            finalStmt.setDate(2, new java.sql.Date(selectedDate.getTime()));
-
-            if (selectedProfilePicFile != null) {
-                fis = new FileInputStream(selectedProfilePicFile);
-                finalStmt.setBinaryStream(3, fis, (int) selectedProfilePicFile.length());
+            
+            if (userExists) {
+                finalStmt.setString(1, description);
+                finalStmt.setDate(2, new java.sql.Date(selectedDate.getTime()));
+                if (selectedProfilePicFile != null) {
+                    fis = new FileInputStream(selectedProfilePicFile);
+                    finalStmt.setBinaryStream(3, fis, (int) selectedProfilePicFile.length());
+                    finalStmt.setString(4, username);
+                } else {
+                    finalStmt.setString(3, username);
+                }
             } else {
-                finalStmt.setNull(3, Types.BLOB);
+                finalStmt.setString(1, description);
+                finalStmt.setDate(2, new java.sql.Date(selectedDate.getTime()));
+                if (selectedProfilePicFile != null) {
+                    fis = new FileInputStream(selectedProfilePicFile);
+                    finalStmt.setBinaryStream(3, fis, (int) selectedProfilePicFile.length());
+                } else {
+                    finalStmt.setNull(3, Types.BLOB);
+                }
+                finalStmt.setString(4, username);
             }
-            finalStmt.setString(4, username);
             
             int rows = finalStmt.executeUpdate();
             
             if (rows > 0) {
                 JOptionPane.showMessageDialog(frame, "Profile saved successfully!");
-                frame.dispose(); // Close the setup window
-
-                // --- LAUNCH THE NEW PROFILE PREVIEW WINDOW ---
-                SwingUtilities.invokeLater(() -> new UserProfile(username,this.loggedInUserId));
-
+                frame.dispose();
+                SwingUtilities.invokeLater(() -> new UserProfile(username, this.loggedInUserId));
             } else {
                 JOptionPane.showMessageDialog(frame, "Failed to save profile.", "Error", JOptionPane.ERROR_MESSAGE);
             }
@@ -177,39 +185,36 @@ public class User {
         }
     }
     
-    class DateLabelFormatter extends AbstractFormatter {
-        private final String datePattern = "yyyy-MM-dd";
-        private final SimpleDateFormat dateFormatter = new SimpleDateFormat(datePattern);
-    
-        @Override
-        public Object stringToValue(String text) throws ParseException {
-            return dateFormatter.parseObject(text);
-        }
-    
-        @Override
-        public String valueToString(Object value) throws ParseException {
-            if (value != null) {
-                Calendar cal = (Calendar) value;
-                return dateFormatter.format(cal.getTime());
-            }
-            return "";
-        }
-    }
-
-    // --- NEW METHOD TO PRE-FILL THE FORM ---
     private void populateFormWithExistingData() {
         ProfileDetails details = userService.getProfileDetails(loggedInUserId);
         if (details != null) {
             descriptionArea.setText(details.getDescription());
-            // The JDatePicker model needs a Date object
             if (details.getBirthdate() != null) {
                 UtilDateModel model = (UtilDateModel) datePicker.getModel();
                 model.setValue(details.getBirthdate());
             }
             if (details.getProfilePic() != null) {
                 profilePicLabel.setText("Current image is set.");
-                // You could optionally display a thumbnail here as well
             }
         }
+    }
+}
+
+class DateLabelFormatter extends AbstractFormatter {
+    private final String datePattern = "yyyy-MM-dd";
+    private final SimpleDateFormat dateFormatter = new SimpleDateFormat(datePattern);
+
+    @Override
+    public Object stringToValue(String text) throws ParseException {
+        return dateFormatter.parseObject(text);
+    }
+
+    @Override
+    public String valueToString(Object value) throws ParseException {
+        if (value != null) {
+            Calendar cal = (Calendar) value;
+            return dateFormatter.format(cal.getTime());
+        }
+        return "";
     }
 }

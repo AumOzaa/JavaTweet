@@ -1,6 +1,6 @@
-import javax.swing.*;
 import java.awt.*;
 import java.util.List;
+import javax.swing.*;
 
 public class ChatPanel extends JPanel {
     private int conversationId;
@@ -20,26 +20,26 @@ public class ChatPanel extends JPanel {
         chatArea.setEditable(false);
         chatArea.setLineWrap(true);
         chatArea.setWrapStyleWord(true);
-        chatArea.setFont(new Font("Arial", Font.PLAIN, 20));
+        chatArea.setFont(new Font("Arial", Font.PLAIN, 14));
         add(new JScrollPane(chatArea), BorderLayout.CENTER);
 
         JPanel bottomPanel = new JPanel(new BorderLayout());
         messageField = new JTextField();
-        messageField.setFont(new Font("Arial", Font.PLAIN, 20));
+        messageField.setFont(new Font("Arial", Font.PLAIN, 14));
         JButton sendButton = new JButton("Send");
         bottomPanel.add(messageField, BorderLayout.CENTER);
         bottomPanel.add(sendButton, BorderLayout.EAST);
         add(bottomPanel, BorderLayout.SOUTH);
         
         sendButton.addActionListener(e -> sendMessage());
-        messageField.addActionListener(e -> sendMessage()); // Allow sending with Enter key
+        messageField.addActionListener(e -> sendMessage());
 
         loadMessages();
     }
 
     private void loadMessages() {
         List<String> messages = messageService.getMessagesForConversation(conversationId);
-        chatArea.setText(""); // Clear previous messages
+        chatArea.setText("");
         for (String msg : messages) {
             chatArea.append(msg + "\n");
         }
@@ -51,7 +51,7 @@ public class ChatPanel extends JPanel {
             boolean success = messageService.sendMessage(conversationId, loggedInUserId, content);
             if (success) {
                 messageField.setText("");
-                loadMessages(); // Refresh the chat
+                loadMessages();
             } else {
                 JOptionPane.showMessageDialog(this, "Failed to send message.", "Error", JOptionPane.ERROR_MESSAGE);
             }

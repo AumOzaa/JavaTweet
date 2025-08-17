@@ -1,8 +1,7 @@
+import java.awt.*;
+import java.util.List;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import java.awt.*;
-import java.text.SimpleDateFormat;
-import java.util.List;
 
 public class CommentDialog extends JDialog {
 
@@ -21,13 +20,11 @@ public class CommentDialog extends JDialog {
         setLocationRelativeTo(owner);
         setLayout(new BorderLayout(10, 10));
 
-        // --- Panel to display existing comments ---
         commentsPanel = new JPanel();
         commentsPanel.setLayout(new BoxLayout(commentsPanel, BoxLayout.Y_AXIS));
         JScrollPane scrollPane = new JScrollPane(commentsPanel);
         add(scrollPane, BorderLayout.CENTER);
 
-        // --- Panel for writing a new comment ---
         JPanel newCommentPanel = new JPanel(new BorderLayout(5, 5));
         newCommentPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
         
@@ -37,7 +34,6 @@ public class CommentDialog extends JDialog {
         newCommentPanel.add(submitButton, BorderLayout.EAST);
         add(newCommentPanel, BorderLayout.SOUTH);
 
-        // --- Add Logic to the Submit Button ---
         submitButton.addActionListener(e -> {
             String content = commentField.getText();
             if (content.trim().isEmpty()) {
@@ -47,19 +43,18 @@ public class CommentDialog extends JDialog {
             
             boolean success = postService.addComment(loggedInUserId, post.getPostId(), content);
             if (success) {
-                commentField.setText(""); // Clear the input field
-                loadComments(); // Refresh the comment list
+                commentField.setText("");
+                loadComments();
             } else {
                 JOptionPane.showMessageDialog(this, "Failed to post comment.", "Database Error", JOptionPane.ERROR_MESSAGE);
             }
         });
         
-        // Load existing comments when the dialog opens
         loadComments();
     }
 
     private void loadComments() {
-        commentsPanel.removeAll(); // Clear old comments
+        commentsPanel.removeAll();
         
         List<Comment> comments = postService.getCommentsForPost(post.getPostId());
         
@@ -67,9 +62,13 @@ public class CommentDialog extends JDialog {
             JPanel singleCommentPanel = new JPanel();
             singleCommentPanel.setLayout(new BorderLayout());
             singleCommentPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Color.DARK_GRAY));
-            singleCommentPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70)); // Constrain height
+            singleCommentPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
 
-            JLabel userLabel = new JLabel("  @" + comment.getUsername());
+            ClickableUsernameLabel userLabel = new ClickableUsernameLabel(
+                comment.getUsername(),
+                comment.getUserId(),
+                loggedInUserId
+            );
             userLabel.setFont(new Font("Arial", Font.BOLD, 12));
             
             JTextArea contentArea = new JTextArea(comment.getContent());

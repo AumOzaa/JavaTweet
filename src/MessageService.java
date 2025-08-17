@@ -4,13 +4,7 @@ import java.util.List;
 
 public class MessageService {
 
-    /**
-     * Finds an existing 1-on-1 conversation between two users.
-     * If one doesn't exist, it creates a new one.
-     * @return The conversation_id.
-     */
     public int findOrCreateConversation(int user1Id, int user2Id) {
-        // First, try to find an existing conversation
         String findSql = "SELECT cp1.conversation_id " +
                          "FROM conversation_participants cp1 " +
                          "JOIN conversation_participants cp2 ON cp1.conversation_id = cp2.conversation_id " +
@@ -23,10 +17,8 @@ public class MessageService {
             ResultSet rs = findStmt.executeQuery();
 
             if (rs.next()) {
-                return rs.getInt("conversation_id"); // Conversation already exists
+                return rs.getInt("conversation_id");
             } else {
-                // If no conversation is found, create a new one
-                // 1. Create a new conversation entry
                 String createConvSql = "INSERT INTO conversations () VALUES ()";
                 PreparedStatement createStmt = conn.prepareStatement(createConvSql, Statement.RETURN_GENERATED_KEYS);
                 createStmt.executeUpdate();
@@ -35,7 +27,6 @@ public class MessageService {
                 if (generatedKeys.next()) {
                     int newConversationId = generatedKeys.getInt(1);
 
-                    // 2. Add both users to the participants table
                     String addParticipantsSql = "INSERT INTO conversation_participants (conversation_id, user_id) VALUES (?, ?), (?, ?)";
                     PreparedStatement addStmt = conn.prepareStatement(addParticipantsSql);
                     addStmt.setInt(1, newConversationId);
@@ -50,10 +41,9 @@ public class MessageService {
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        return -1; // Return -1 on error
+        return -1;
     }
 
-     // --- NEW METHOD TO FETCH MESSAGES FOR A CONVERSATION ---
     public List<String> getMessagesForConversation(int conversationId) {
         List<String> messages = new ArrayList<>();
         String sql = "SELECT m.message_content, ua.username " +
@@ -76,7 +66,6 @@ public class MessageService {
         return messages;
     }
 
-    // --- NEW METHOD TO SEND A MESSAGE ---
     public boolean sendMessage(int conversationId, int senderId, String content) {
         if (content == null || content.trim().isEmpty()) {
             return false;
@@ -94,11 +83,8 @@ public class MessageService {
         }
     }
 
-     // --- NEW METHOD TO GET ALL CONVERSATIONS FOR A USER ---
-     public List<ConversationSummary> getConversationsForUser(int userId) {
+    public List<ConversationSummary> getConversationsForUser(int userId) {
         List<ConversationSummary> conversations = new ArrayList<>();
-        // This query finds all conversations a user is in, and groups the names
-        // of the OTHER participants into a single string.
         String sql = "SELECT cp.conversation_id, GROUP_CONCAT(ua.username SEPARATOR ', ') AS participant_usernames " +
                      "FROM conversation_participants cp " +
                      "JOIN userAuth ua ON cp.user_id = ua.id " +
@@ -122,5 +108,4 @@ public class MessageService {
         }
         return conversations;
     }
-
 }

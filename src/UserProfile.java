@@ -1,26 +1,28 @@
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.sql.*;
+import java.util.List;
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import java.awt.*;
-import java.util.List;
-import java.awt.image.BufferedImage;
-import java.io.InputStream;
-import java.sql.*;
-import javax.imageio.ImageIO;
 
 public class UserProfile {
 
     private JFrame frame;
     private int loggedInUserId;
-    private int profileUserId; // The ID of the user whose profile is being shown
+    private int profileUserId;
     private JPanel timelinePanel;
     private PostService postService;
     private JLabel followersLabel;
+    private JPanel topPanel;
+    private GridBagConstraints gbc;
 
-
-
-    public UserProfile(String username,int loggedInUserId) {
-        this.loggedInUserId=loggedInUserId;
+    public UserProfile(String username, int loggedInUserId) {
+        this.loggedInUserId = loggedInUserId;
         this.postService = new PostService();
+        
         frame = new JFrame("Profile: " + username + " - Twitter Clone");
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
@@ -29,9 +31,8 @@ public class UserProfile {
         mainPanel.setBorder(new EmptyBorder(20, 50, 20, 50));
         frame.add(mainPanel);
 
-        // --- TOP PANEL ---
-        JPanel topPanel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
+        topPanel = new JPanel(new GridBagLayout());
+        gbc = new GridBagConstraints();
         gbc.insets = new Insets(5, 5, 5, 5);
 
         JLabel profilePicLabel = new JLabel();
@@ -49,30 +50,25 @@ public class UserProfile {
 
         JPanel statsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JLabel birthdateLabel = new JLabel("Born: Loading...");
-        followersLabel = new JLabel("Followers: 0"); // Just a placeholder
+        followersLabel = new JLabel("Followers: 0");
+        followersLabel.setForeground(Color.CYAN);
+        followersLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        
+        followersLabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                FollowerListDialog dialog = new FollowerListDialog(frame, username, profileUserId, loggedInUserId);
+                dialog.setVisible(true);
+            }
+        });
+        
         statsPanel.add(birthdateLabel);
         statsPanel.add(new JLabel(" | "));
         statsPanel.add(followersLabel);
         gbc.gridx = 1; gbc.gridy = 1;
         topPanel.add(statsPanel, gbc);
         mainPanel.add(topPanel, BorderLayout.NORTH);
-
-         // This button only appears if you are viewing your own profile.
-         if (loggedInUserId == profileUserId) { // We determine profileUserId in loadProfileData
-            JButton editProfileButton = new JButton("Edit Profile");
-            gbc.gridx = 2; // Position it to the right of the username
-            gbc.anchor = GridBagConstraints.EAST;
-            topPanel.add(editProfileButton, gbc);
-
-            editProfileButton.addActionListener(e -> {
-                // Open the User setup/edit window
-                new User(username, loggedInUserId);
-            });
-        }
         
-        mainPanel.add(topPanel, BorderLayout.NORTH);
-
-        // --- CENTER PANEL ---
         JPanel centerPanel = new JPanel(new BorderLayout());
         JTextArea bioArea = new JTextArea("Loading bio...");
         bioArea.setEditable(false);
@@ -83,38 +79,29 @@ public class UserProfile {
         bioArea.setBackground(mainPanel.getBackground());
         centerPanel.add(new JScrollPane(bioArea), BorderLayout.NORTH);
 
-        // NEW: Timeline for the user's posts
         timelinePanel = new JPanel();
         timelinePanel.setLayout(new BoxLayout(timelinePanel, BoxLayout.Y_AXIS));
         JScrollPane scrollPane = new JScrollPane(timelinePanel);
         centerPanel.add(scrollPane, BorderLayout.CENTER);
-        
         mainPanel.add(centerPanel, BorderLayout.CENTER);
 
-
-        // --- BOTTOM PANEL ---
         JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
         JButton postsButton = new JButton("Posts");
         JButton bookmarksButton = new JButton("Bookmarks");
         JButton messagesButton = new JButton("Messages");
         postsButton.setEnabled(true);
-        bookmarksButton.setEnabled(true); // Enable the new button
+        bookmarksButton.setEnabled(true);
         messagesButton.setEnabled(false);
         postsButton.setPreferredSize(new Dimension(150, 40));
-        bookmarksButton.setPreferredSize(new Dimension(150, 40)); // Set its size
+        bookmarksButton.setPreferredSize(new Dimension(150, 40));
         messagesButton.setPreferredSize(new Dimension(150, 40));
         bottomPanel.add(postsButton);
-        bottomPanel.add(bookmarksButton); // Add the button to the panel
+        bottomPanel.add(bookmarksButton);
         bottomPanel.add(messagesButton);
         mainPanel.add(bottomPanel, BorderLayout.SOUTH);
-        postsButton.addActionListener(e -> {
-            new Posts(this.loggedInUserId); 
-        });
 
-        bookmarksButton.addActionListener(e -> {
-            // This will open our new Bookmarks window
-            new Bookmarks(this.loggedInUserId);
-        });
+        postsButton.addActionListener(e -> new Posts(this.loggedInUserId));
+        bookmarksButton.addActionListener(e -> new Bookmarks(this.loggedInUserId));
 
         loadProfileData(username, usernameLabel, birthdateLabel, bioArea, profilePicLabel);
         frame.setVisible(true);
@@ -128,11 +115,12 @@ public class UserProfile {
             ResultSet rs = stmt.executeQuery();
 
             if (rs.next()) {
-                this.profileUserId = rs.getInt("auth_id"); // Store the profile user's ID
+                this.profileUserId = rs.getInt("auth_id");
                 bioArea.setText(rs.getString("description"));
                 birthdateLabel.setText("Born on: " + rs.getDate("birthdate").toString());
                 int followerCount = postService.getFollowerCount(this.profileUserId);
                 followersLabel.setText("Followers: " + followerCount);
+                
                 Blob imageBlob = rs.getBlob("profilePic");
                 if (imageBlob != null) {
                     InputStream is = imageBlob.getBinaryStream();
@@ -143,6 +131,15 @@ public class UserProfile {
                     profilePicLabel.setText("No Image");
                     profilePicLabel.setHorizontalAlignment(SwingConstants.CENTER);
                 }
+                
+                if (loggedInUserId == profileUserId) {
+                    JButton editProfileButton = new JButton("Edit Profile");
+                    gbc.gridx = 2;
+                    gbc.anchor = GridBagConstraints.EAST;
+                    topPanel.add(editProfileButton, gbc);
+
+                    editProfileButton.addActionListener(e -> new User(username, loggedInUserId));
+                }
                 loadUserPosts();
             } else {
                  JOptionPane.showMessageDialog(frame, "Could not find profile for user: " + username, "Error", JOptionPane.ERROR_MESSAGE);
@@ -152,18 +149,13 @@ public class UserProfile {
             JOptionPane.showMessageDialog(frame, "Error loading profile: " + e.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
         }
     }
-
-     // --- NEW METHOD TO LOAD THIS USER'S POSTS ---
     
     private void loadUserPosts() {
-
-        System.out.println("[DEBUG] UserProfile: Fetching posts for profileUserId: " + this.profileUserId);
-
         timelinePanel.removeAll();
         List<Post> userPosts = postService.getPostsByUserId(this.profileUserId);
 
         if (userPosts.isEmpty()) {
-            JLabel emptyLabel = new JLabel("You Didn't posted anything yet.");
+            JLabel emptyLabel = new JLabel("This user hasn't posted anything yet.");
             emptyLabel.setFont(new Font("Arial", Font.ITALIC, 16));
             timelinePanel.add(emptyLabel);
         } else {

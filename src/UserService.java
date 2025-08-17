@@ -1,18 +1,17 @@
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.Date;
+import java.util.*;
 
 public class UserService {
 
     public List<UserSearchResult> searchUsers(String query, int currentUserId, int limit) {
         List<UserSearchResult> results = new ArrayList<>();
-        // The "%" is a wildcard. "kh%" will match "khushi", "kush", etc.
         String sql = "SELECT id, username, name FROM userAuth WHERE username LIKE ? AND id != ? LIMIT ?";
         
         try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "")) {
             PreparedStatement stmt = conn.prepareStatement(sql);
             stmt.setString(1, query + "%");
-            stmt.setInt(2, currentUserId); // Exclude the user from their own search results
+            stmt.setInt(2, currentUserId);
             stmt.setInt(3, limit);
             
             ResultSet rs = stmt.executeQuery();
@@ -30,7 +29,6 @@ public class UserService {
         return results;
     }
 
-    // --- NEW METHOD to get profile details for the edit form ---
     public ProfileDetails getProfileDetails(int userId) {
         String username = getUsernameForId(userId);
         if (username == null) return null;
@@ -57,7 +55,6 @@ public class UserService {
         return null;
     }
     
-    // --- NEW HELPER METHOD (can be shared or duplicated) ---
     private String getUsernameForId(int userId) {
         try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "")) {
             String sql = "SELECT username FROM userAuth WHERE id = ?";
@@ -71,5 +68,30 @@ public class UserService {
             e.printStackTrace();
         }
         return null;
+    }
+
+     public List<UserSearchResult> getFollowers(int userId) {
+        List<UserSearchResult> followers = new ArrayList<>();
+        String sql = "SELECT ua.id, ua.username, ua.name " +
+                     "FROM userAuth ua " +
+                     "JOIN followers f ON ua.id = f.follower_id " +
+                     "WHERE f.following_id = ?";
+        
+        try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "")) {
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setInt(1, userId);
+            
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                followers.add(new UserSearchResult(
+                    rs.getInt("id"),
+                    rs.getString("username"),
+                    rs.getString("name")
+                ));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return followers;
     }
 }
