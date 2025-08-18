@@ -5,7 +5,10 @@ import java.util.*;
 public class UserService {
 
     public List<UserSearchResult> searchUsers(String query, int currentUserId, int limit) {
-        List<UserSearchResult> results = new ArrayList<>();
+        //this was there earlier.
+//        List<UserSearchResult> results = new ArrayList<>();
+        // instead of it added manual implementation of the List by :
+        ManualUserList results = new ManualUserList();
         String sql = "SELECT id, username, name FROM userAuth WHERE username LIKE ? AND id != ? LIMIT ?";
         
         try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "")) {
