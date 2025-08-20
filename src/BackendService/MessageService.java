@@ -1,6 +1,10 @@
+package BackendService;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+
+import UIPackage.*;
+import DataModelPackage.*;
 
 public class MessageService {
 

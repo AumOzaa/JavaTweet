@@ -1,3 +1,8 @@
+package UIPackage;
+
+import BackendService.MessageService;
+import BackendService.PostService;
+import DataModelPackage.Post;
 import java.awt.*;
 import java.text.SimpleDateFormat;
 import javax.swing.*;
@@ -8,20 +13,21 @@ public class SinglePostPanel extends JPanel {
     private Post post;
     private int loggedInUserId;
     private PostService postService;
+    private MessageService messageService;
     private JButton likeButton;
     private JButton commentButton;
     private JButton bookmarkButton;
-    private Runnable onBookmarkStateChanged;
     private JButton followButton;
-    private MessageService messageService;
+    private JButton repostButton;
+    private Runnable onBookmarkStateChanged;
 
     public SinglePostPanel(Post post, int loggedInUserId, Runnable onBookmarkStateChanged) {
         super(new GridBagLayout());
         this.post = post;
         this.loggedInUserId = loggedInUserId;
         this.postService = new PostService();
-        this.onBookmarkStateChanged = onBookmarkStateChanged;
         this.messageService = new MessageService();
+        this.onBookmarkStateChanged = onBookmarkStateChanged;
 
         setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createMatteBorder(0, 0, 1, 0, Color.GRAY),
@@ -30,7 +36,18 @@ public class SinglePostPanel extends JPanel {
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.weightx = 1.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
+        gbc.gridx = 0;
+        int currentRow = 0;
+
+        if (post.getRepostedByUsername() != null) {
+            JLabel repostLabel = new JLabel("Reposted by @" + post.getRepostedByUsername());
+            repostLabel.setForeground(Color.GRAY);
+            repostLabel.setFont(new Font("Arial", Font.ITALIC, 12));
+            gbc.gridy = currentRow++;
+            add(repostLabel, gbc);
+        }
 
         JPanel userInfoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         ClickableUsernameLabel usernameLabel = new ClickableUsernameLabel(
@@ -54,10 +71,7 @@ public class SinglePostPanel extends JPanel {
         JLabel timestampLabel = new JLabel(" • " + sdf.format(post.getCreatedAt()));
         timestampLabel.setForeground(Color.GRAY);
         userInfoPanel.add(timestampLabel);
-
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.gridy = currentRow++;
         add(userInfoPanel, gbc);
 
         JTextArea contentArea = new JTextArea(post.getContent());
@@ -68,25 +82,21 @@ public class SinglePostPanel extends JPanel {
         contentArea.setFont(new Font("Arial", Font.PLAIN, 16));
         contentArea.setBorder(new EmptyBorder(5, 0, 10, 0));
         contentArea.setBackground(this.getBackground());
-
-        gbc.gridy = 1;
+        gbc.gridy = currentRow++;
         add(contentArea, gbc);
 
         if (post.getPostImage() != null) {
             JLabel imageLabel = new JLabel();
             ImageIcon originalIcon = new ImageIcon(post.getPostImage());
             Image originalImage = originalIcon.getImage();
-
             int maxWidth = 400;
             int newWidth = Math.min(originalImage.getWidth(null), maxWidth);
             double scaleRatio = (double) newWidth / originalImage.getWidth(null);
             int newHeight = (int) (originalImage.getHeight(null) * scaleRatio);
-            
             Image scaledImage = originalImage.getScaledInstance(newWidth, newHeight, Image.SCALE_SMOOTH);
             imageLabel.setIcon(new ImageIcon(scaledImage));
             imageLabel.setBorder(new EmptyBorder(10, 0, 10, 0));
-
-            gbc.gridy = 2;
+            gbc.gridy = currentRow++;
             add(imageLabel, gbc);
         }
 
@@ -94,37 +104,30 @@ public class SinglePostPanel extends JPanel {
         likeButton = new JButton();
         commentButton = new JButton("Comment (" + post.getCommentCount() + ")");
         bookmarkButton = new JButton("Bookmark");
-        bookmarkButton.setEnabled(true);
-        
+        repostButton = new JButton("Repost");
+        JButton messageButton = new JButton("Message");
+
+        if (post.getUserId() == loggedInUserId) {
+            messageButton.setEnabled(false);
+            repostButton.setEnabled(false);
+        }
+
         likeButton.addActionListener(e -> handleLikeAction());
         commentButton.addActionListener(e -> handleCommentAction());
         bookmarkButton.addActionListener(e -> handleBookmarkAction());
-
+        messageButton.addActionListener(e -> handleMessageAction());
+        repostButton.addActionListener(e -> handleRepostAction());
+        
         updateLikeButtonState(); 
         updateBookmarkButtonState();
-        
-        JButton messageButton = new JButton("Message");
-        if (post.getUserId() == loggedInUserId) {
-            messageButton.setEnabled(false);
-        }
-
-        messageButton.addActionListener(e -> {
-            int conversationId = messageService.findOrCreateConversation(loggedInUserId, post.getUserId());
-            if (conversationId != -1) {
-                JDialog chatDialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Chat with @" + post.getUsername(), true);
-                chatDialog.setSize(400, 500);
-                chatDialog.setLocationRelativeTo(null);
-                chatDialog.add(new ChatPanel(conversationId, loggedInUserId));
-                chatDialog.setVisible(true);
-            }
-        });
+        updateRepostButtonState();
 
         actionBar.add(likeButton);
-        actionBar.add(commentButton);
+        actionBar.add(commentButton);       
+        actionBar.add(repostButton);
         actionBar.add(bookmarkButton);
         actionBar.add(messageButton);
-
-        gbc.gridy = 3;
+        gbc.gridy = currentRow++;
         add(actionBar, gbc);
     }
 
@@ -143,7 +146,6 @@ public class SinglePostPanel extends JPanel {
         Frame owner = (Frame) SwingUtilities.getWindowAncestor(this);
         CommentDialog dialog = new CommentDialog(owner, post, loggedInUserId);
         dialog.setVisible(true);
-
         int newCount = postService.getCommentCount(post.getPostId());
         post.setCommentCount(newCount);
         commentButton.setText("Comment (" + newCount + ")");
@@ -166,7 +168,6 @@ public class SinglePostPanel extends JPanel {
             postService.addBookmark(loggedInUserId, post.getPostId());
         }
         updateBookmarkButtonState();
-
         if (onBookmarkStateChanged != null) {
             onBookmarkStateChanged.run();
         }
@@ -198,6 +199,40 @@ public class SinglePostPanel extends JPanel {
         } else {
             followButton.setText("Follow");
             followButton.setForeground(Color.CYAN);
+        }
+    }
+
+    private void handleRepostAction() {
+        if (postService.hasUserReposted(loggedInUserId, post.getPostId())) {
+            postService.undoRepost(loggedInUserId, post.getPostId());
+        } else {
+            postService.repostTweet(loggedInUserId, post.getPostId());
+        }
+        updateRepostButtonState();
+
+        if (onBookmarkStateChanged != null) {
+            onBookmarkStateChanged.run();
+        }
+    }
+
+    private void updateRepostButtonState() {
+        if (postService.hasUserReposted(loggedInUserId, post.getPostId())) {
+            repostButton.setText("Reposted");
+            repostButton.setForeground(Color.GREEN);
+        } else {
+            repostButton.setText("Repost");
+            repostButton.setForeground(null);
+        }
+    }
+
+    private void handleMessageAction() {
+        int conversationId = messageService.findOrCreateConversation(loggedInUserId, post.getUserId());
+        if (conversationId != -1) {
+            JDialog chatDialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Chat with @" + post.getUsername(), true);
+            chatDialog.setSize(400, 500);
+            chatDialog.setLocationRelativeTo(null);
+            chatDialog.add(new ChatPanel(conversationId, loggedInUserId));
+            chatDialog.setVisible(true);
         }
     }
 }

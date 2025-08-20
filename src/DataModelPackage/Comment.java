@@ -1,3 +1,4 @@
+package DataModelPackage;
 import java.sql.Timestamp;
 
 public class Comment {

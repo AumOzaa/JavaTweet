@@ -1,14 +1,14 @@
+package BackendService;
 import java.sql.*;
 import java.sql.Date;
 import java.util.*;
 
+import DataModelPackage.*;
+
 public class UserService {
 
     public List<UserSearchResult> searchUsers(String query, int currentUserId, int limit) {
-        //this was there earlier.
-//        List<UserSearchResult> results = new ArrayList<>();
-        // instead of it added manual implementation of the List by :
-        ManualUserList results = new ManualUserList();
+        List<UserSearchResult> results = new ArrayList<>();
         String sql = "SELECT id, username, name FROM userAuth WHERE username LIKE ? AND id != ? LIMIT ?";
         
         try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "")) {

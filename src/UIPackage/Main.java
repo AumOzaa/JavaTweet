@@ -1,4 +1,6 @@
+package UIPackage;
 import com.formdev.flatlaf.themes.FlatMacDarkLaf;
+
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;

@@ -1,3 +1,4 @@
+package DataModelPackage;
 public class ConversationSummary {
     private int conversationId;
     private String participantNames;

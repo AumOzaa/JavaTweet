@@ -1,6 +1,9 @@
+package UIPackage;
 import java.awt.*;
 import java.util.List;
 import javax.swing.*;
+
+import BackendService.*;
 
 public class ChatPanel extends JPanel {
     private int conversationId;

@@ -1,3 +1,4 @@
+package DataModelPackage;
 import java.util.Date;
 
 public class ProfileDetails {

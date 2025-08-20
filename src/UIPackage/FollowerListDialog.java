@@ -1,7 +1,11 @@
+package UIPackage;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.List;
 import javax.swing.*;
+
+import BackendService.*;
+import DataModelPackage.*;
 
 public class FollowerListDialog extends JDialog {
 

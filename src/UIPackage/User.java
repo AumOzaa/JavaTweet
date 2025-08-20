@@ -1,3 +1,4 @@
+package UIPackage;
 import java.awt.*;
 import java.io.*;
 import java.sql.*;
@@ -10,6 +11,9 @@ import javax.swing.*;
 import javax.swing.JFormattedTextField.AbstractFormatter;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import org.jdatepicker.impl.*;
+
+import BackendService.*;
+import DataModelPackage.*;
 
 public class User {
 

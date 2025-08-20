@@ -1,7 +1,11 @@
+package UIPackage;
+
+import BackendService.PostService;
+import DataModelPackage.Post;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
-import java.io.*;
+import java.io.InputStream;
 import java.sql.*;
 import java.util.List;
 import javax.imageio.ImageIO;
@@ -91,7 +95,7 @@ public class UserProfile {
         JButton messagesButton = new JButton("Messages");
         postsButton.setEnabled(true);
         bookmarksButton.setEnabled(true);
-        messagesButton.setEnabled(false);
+        messagesButton.setEnabled(true);
         postsButton.setPreferredSize(new Dimension(150, 40));
         bookmarksButton.setPreferredSize(new Dimension(150, 40));
         messagesButton.setPreferredSize(new Dimension(150, 40));
@@ -102,6 +106,7 @@ public class UserProfile {
 
         postsButton.addActionListener(e -> new Posts(this.loggedInUserId));
         bookmarksButton.addActionListener(e -> new Bookmarks(this.loggedInUserId));
+        messagesButton.addActionListener(e -> new Messages(loggedInUserId));
 
         loadProfileData(username, usernameLabel, birthdateLabel, bioArea, profilePicLabel);
         frame.setVisible(true);
@@ -125,8 +130,13 @@ public class UserProfile {
                 if (imageBlob != null) {
                     InputStream is = imageBlob.getBinaryStream();
                     BufferedImage bufferedImage = ImageIO.read(is);
-                    Image scaledImage = bufferedImage.getScaledInstance(150, 150, Image.SCALE_SMOOTH);
-                    profilePicLabel.setIcon(new ImageIcon(scaledImage));
+                    if (bufferedImage != null) {
+                        Image scaledImage = bufferedImage.getScaledInstance(150, 150, Image.SCALE_SMOOTH);
+                        profilePicLabel.setIcon(new ImageIcon(scaledImage));
+                    } else {
+                        profilePicLabel.setText("No Image");
+                        profilePicLabel.setHorizontalAlignment(SwingConstants.CENTER);
+                    }
                 } else {
                     profilePicLabel.setText("No Image");
                     profilePicLabel.setHorizontalAlignment(SwingConstants.CENTER);
@@ -152,7 +162,7 @@ public class UserProfile {
     
     private void loadUserPosts() {
         timelinePanel.removeAll();
-        List<Post> userPosts = postService.getPostsByUserId(this.profileUserId);
+        List<Post> userPosts = postService.getUserProfileTimeline(this.profileUserId);
 
         if (userPosts.isEmpty()) {
             JLabel emptyLabel = new JLabel("This user hasn't posted anything yet.");
@@ -160,12 +170,14 @@ public class UserProfile {
             timelinePanel.add(emptyLabel);
         } else {
             for (Post post : userPosts) {
-                SinglePostPanel postPanel = new SinglePostPanel(post, loggedInUserId, null);
+                // The third argument should be null here because we don't need the auto-refresh.
+                SinglePostPanel postPanel = new SinglePostPanel(post, loggedInUserId, this::loadUserPosts);
                 timelinePanel.add(postPanel);
                 timelinePanel.add(Box.createRigidArea(new Dimension(0, 5)));
             }
         }
         timelinePanel.revalidate();
         timelinePanel.repaint();
+    
     }
 }

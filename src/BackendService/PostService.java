@@ -1,9 +1,12 @@
+package BackendService;
 import java.io.*;
 import java.sql.*;
 import java.util.*;
 
-public class PostService {
+import DataModelPackage.*;
 
+public class PostService {
+// done for following feed.
     public Map<String, Object> getTimelinePosts(int loggedInUserId, Timestamp cursor, int limit) {
         List<Post> posts = new ArrayList<>();
         Timestamp nextCursor = null;
@@ -400,7 +403,8 @@ public class PostService {
         }
         return posts;
     }
-
+     
+                
     public void followUser(int followerId, int followingId) {
         String sql = "INSERT IGNORE INTO followers (follower_id, following_id) VALUES (?, ?)";
         try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "");
@@ -455,5 +459,117 @@ public class PostService {
             e.printStackTrace();
         }
         return 0;
+    }
+
+    public void repostTweet(int userId, int tweetId) {
+        String sql = "INSERT IGNORE INTO reposts (user_id, tweet_id) VALUES (?, ?)";
+        try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "");
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
+            stmt.setInt(2, tweetId);
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void undoRepost(int userId, int tweetId) {
+        String sql = "DELETE FROM reposts WHERE user_id = ? AND tweet_id = ?";
+        try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "");
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
+            stmt.setInt(2, tweetId);
+            stmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public boolean hasUserReposted(int userId, int tweetId) {
+        String sql = "SELECT COUNT(*) FROM reposts WHERE user_id = ? AND tweet_id = ?";
+        try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "");
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
+            stmt.setInt(2, tweetId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    private int getLikeCount(int postId) {
+        String sql = "SELECT COUNT(*) FROM liked_tweets WHERE tweet_id = ?";
+        try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "");
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, postId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public List<Post> getUserProfileTimeline(int profileUserId) {
+        List<Post> posts = new ArrayList<>();
+        String sql = "(SELECT t.tweet_id, t.user_id, t.content, t.created_at, t.post_image, ua.username, " +
+                     "       NULL AS reposter_username, " +
+                     "       t.created_at AS order_date, " +
+                     "       (SELECT COUNT(*) FROM liked_tweets WHERE tweet_id = t.tweet_id) AS like_count, " +
+                     "       (SELECT COUNT(*) FROM comments WHERE tweet_id = t.tweet_id) AS comment_count " +
+                     "FROM tweets t JOIN userAuth ua ON t.user_id = ua.id WHERE t.user_id = ?) " +
+                     "UNION " +
+                     "(SELECT t.tweet_id, t.user_id, t.content, t.created_at, t.post_image, ua.username, " +
+                     "       reposter.username AS reposter_username, " +
+                     "       r.reposted_at AS order_date, " +
+                     "       (SELECT COUNT(*) FROM liked_tweets WHERE tweet_id = t.tweet_id) AS like_count, " +
+                     "       (SELECT COUNT(*) FROM comments WHERE tweet_id = t.tweet_id) AS comment_count " +
+                     "FROM tweets t JOIN userAuth ua ON t.user_id = ua.id " +
+                     "JOIN reposts r ON t.tweet_id = r.tweet_id " +
+                     "JOIN userAuth reposter ON r.user_id = reposter.id " +
+                     "WHERE r.user_id = ?) " +
+                     "ORDER BY order_date DESC";
+
+        try (Connection conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/User", "root", "");
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            
+            stmt.setInt(1, profileUserId);
+            stmt.setInt(2, profileUserId);
+            ResultSet rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                int postId = rs.getInt("tweet_id");
+                int postAuthorId = rs.getInt("user_id");
+                String username = rs.getString("username");
+                String content = rs.getString("content");
+                Timestamp createdAt = rs.getTimestamp("created_at");
+
+                Post post = new Post(postId, postAuthorId, username, content, createdAt);
+                post.setLikeCount(rs.getInt("like_count"));
+                post.setCommentCount(rs.getInt("comment_count"));
+
+                Blob imageBlob = rs.getBlob("post_image");
+                if (imageBlob != null) {
+                    byte[] imageBytes = imageBlob.getBytes(1, (int) imageBlob.length());
+                    post.setPostImage(imageBytes);
+                }
+
+                String reposter = rs.getString("reposter_username");
+                if (reposter != null) {
+                    post.setRepostedByUsername(reposter);
+                }
+                posts.add(post);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return posts;
     }
 }

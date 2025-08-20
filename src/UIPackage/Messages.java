@@ -1,6 +1,10 @@
+package UIPackage;
 import java.awt.*;
 import java.util.List;
 import javax.swing.*;
+
+import BackendService.*;
+import DataModelPackage.*;
 
 public class Messages {
 

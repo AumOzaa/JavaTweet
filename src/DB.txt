@@ -95,3 +95,12 @@ CREATE TABLE comments (
     FOREIGN KEY (user_id) REFERENCES userAuth(id) ON DELETE CASCADE,
     FOREIGN KEY (tweet_id) REFERENCES tweets(tweet_id) ON DELETE CASCADE
 );
+
+
+--TRIGGER 
+CREATE TRIGGER after_tweet_insert
+AFTER INSERT ON tweets
+FOR EACH ROW
+BEGIN
+    UPDATE userAuth SET post_count = post_count + 1 WHERE id = NEW.user_id;
+END;

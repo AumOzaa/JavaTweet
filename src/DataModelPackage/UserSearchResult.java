@@ -1,3 +1,4 @@
+package DataModelPackage;
 public class UserSearchResult {
     private int id;
     private String username;
