@@ -53,12 +53,7 @@ CREATE TABLE liked_tweets (
     FOREIGN KEY (tweet_id) REFERENCES tweets(tweet_id)
 );
 
-CREATE TABLE seen_tweets (
-    user_id BIGINT,
-    tweet_id BIGINT,
-    seen_at TIMESTAMP,
-    PRIMARY KEY (user_id, tweet_id)
-);
+
 CREATE TABLE userAuth (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100),
