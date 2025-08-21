@@ -6,6 +6,8 @@ CREATE TABLE userAuth (
     password VARCHAR(256)
 );
 
+ALTER TABLE userAuth ADD COLUMN post_count INT NOT NULL DEFAULT 0;
+
 CREATE TABLE user (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50),
@@ -89,6 +91,15 @@ CREATE TABLE messages (
     sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (conversation_id) REFERENCES conversations(conversation_id) ON DELETE CASCADE,
     FOREIGN KEY (sender_id) REFERENCES userAuth(id) ON DELETE CASCADE
+);
+
+CREATE TABLE reposts (
+    user_id INT NOT NULL,
+    tweet_id INT NOT NULL,
+    reposted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, tweet_id),
+    FOREIGN KEY (user_id) REFERENCES userAuth(id) ON DELETE CASCADE,
+    FOREIGN KEY (tweet_id) REFERENCES tweets(tweet_id) ON DELETE CASCADE
 );
 
 --TRIGGER
