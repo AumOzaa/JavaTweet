@@ -312,8 +312,8 @@ public class PostService {
         return false;
     }
 
-    public List<Post> getBookmarkedPosts(int userId) {
-        List<Post> posts = new ArrayList<>();
+    public ManualUserList<Post> getBookmarkedPosts(int userId) {
+        ManualUserList<Post> posts = new ManualUserList<>();
         String sql = "SELECT " +
                      "    t.tweet_id, t.user_id, t.content, t.created_at, t.post_image, ua.username, " +
                      "    (SELECT COUNT(*) FROM liked_tweets WHERE tweet_id = t.tweet_id) AS like_count, " +

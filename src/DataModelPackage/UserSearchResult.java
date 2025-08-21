@@ -10,6 +10,10 @@ public class UserSearchResult {
         this.name = name;
     }
 
+    public UserSearchResult() {
+
+    }
+
     public int getId() {
         return id;
     }

@@ -2,7 +2,7 @@ package DataModelPackage;
 
 import java.sql.Timestamp;
 
-public class Post {
+public class Post extends UserSearchResult {
     private int postId;
     private int userId;
     private String username;
@@ -14,6 +14,7 @@ public class Post {
     private String repostedByUsername; // This line was missing
 
     public Post(int postId, int userId, String username, String content, Timestamp createdAt) {
+        super();
         this.postId = postId;
         this.userId = userId;
         this.username = username;

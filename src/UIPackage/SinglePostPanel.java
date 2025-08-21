@@ -3,6 +3,8 @@ package UIPackage;
 import BackendService.MessageService;
 import BackendService.PostService;
 import DataModelPackage.Post;
+import DataModelPackage.UserSearchResult;
+
 import java.awt.*;
 import java.text.SimpleDateFormat;
 import javax.swing.*;
@@ -21,7 +23,7 @@ public class SinglePostPanel extends JPanel {
     private JButton repostButton;
     private Runnable onBookmarkStateChanged;
 
-    public SinglePostPanel(Post post, int loggedInUserId, Runnable onBookmarkStateChanged) {
+    public SinglePostPanel(UserSearchResult post, int loggedInUserId, Runnable onBookmarkStateChanged) {
         super(new GridBagLayout());
         this.post = post;
         this.loggedInUserId = loggedInUserId;

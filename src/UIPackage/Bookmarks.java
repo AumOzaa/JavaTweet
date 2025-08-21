@@ -1,6 +1,5 @@
 package UIPackage;
 import java.awt.*;
-import java.util.List;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
@@ -46,7 +45,7 @@ public class Bookmarks {
     private void loadBookmarks() {
         timelinePanel.removeAll();
 
-        List<Post> bookmarkedPosts = postService.getBookmarkedPosts(loggedInUserId);
+        ManualUserList<Post> bookmarkedPosts = postService.getBookmarkedPosts(loggedInUserId);
 
         if (bookmarkedPosts.isEmpty()) {
             timelinePanel.setLayout(new BorderLayout());
@@ -56,7 +55,7 @@ public class Bookmarks {
             timelinePanel.add(emptyLabel, BorderLayout.CENTER);
         } else {
             timelinePanel.setLayout(new BoxLayout(timelinePanel, BoxLayout.Y_AXIS));
-            for (Post post : bookmarkedPosts) {
+            for (UserSearchResult post : bookmarkedPosts) {
                 SinglePostPanel postPanel = new SinglePostPanel(post, loggedInUserId, this::loadBookmarks);
                 timelinePanel.add(postPanel);
                 timelinePanel.add(Box.createRigidArea(new Dimension(0, 5))); 
