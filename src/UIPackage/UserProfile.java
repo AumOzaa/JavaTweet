@@ -126,7 +126,7 @@ public class UserProfile {
                 int followerCount = postService.getFollowerCount(this.profileUserId);
                 followersLabel.setText("Followers: " + followerCount);
                 
-                Blob imageBlob = rs.getBlob("profilePic");
+                Blob imageBlob = rs.getBlob("profile_pic");
                 if (imageBlob != null) {
                     InputStream is = imageBlob.getBinaryStream();
                     BufferedImage bufferedImage = ImageIO.read(is);
